@@ -1,0 +1,35 @@
+name: Build Aliucord Plugin
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      - name: Build Aliucord plugin ZIP
+        run: gradle :AnonymiseFileNames:make
+
+      - name: Upload compiled plugin ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnonymiseFileNames-aliucord-plugin
+          path: |
+            AnonymiseFileNames/build/**/*.zip
+            builds/*.zip

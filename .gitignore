@@ -1,7 +1,13 @@
 node_modules/
 build/
+*/build/
+.gradle/
 dist/
 coverage/
+.idea/
+*.iml
+local.properties
+captures/
 .DS_Store
 *.log
 .env*
