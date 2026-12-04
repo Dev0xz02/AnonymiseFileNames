@@ -1,4 +1,4 @@
-# AnonymiseFileNames (Aliucord Backport)
+# AnonymiseFileNames
 
 Kotlin backport of Equicord's [AnonymiseFileNames](https://github.com/Equicord/Equicord/tree/main/src/plugins/anonymiseFileNames) plugin for Aliucord (Discord Android v126.21 / `126021`).
 
