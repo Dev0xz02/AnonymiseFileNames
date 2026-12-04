@@ -1,6 +1,0 @@
-{
-  "name": "AnonymiseFileNames Aliucord Studio",
-  "description": "Equicord AnonymiseFileNames to Aliucord Kotlin plugin backport studio, live simulator, and Gradle project generator.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
