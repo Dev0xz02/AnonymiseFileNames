@@ -11,7 +11,7 @@ Kotlin backport of Equicord's [AnonymiseFileNames](https://github.com/Equicord/E
 
 ## Building the Final `Aliucord/plugins/` ZIP
 
-### Option 1: GitHub Actions (No PC Required)
+### Option 1: GitHub Actions
 Push this repository to GitHub and run `.github/workflows/build.yml` (runs automatically on `main`/`master` pushes).
 Download the `AnonymiseFileNames-aliucord-plugin` artifact and place the `.zip` inside `/sdcard/Aliucord/plugins/`.
 
