@@ -1,5 +1,6 @@
 import express from 'express';
 import JSZip from 'jszip';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_METADATA, DEFAULT_SETTINGS } from './src/engine/anonymiser.ts';
@@ -69,6 +70,7 @@ function decodeConfigParam(rawConfig: unknown): {
 
 async function startServer() {
   const app = express();
+  const server = http.createServer(app);
   const port = 3000;
 
   app.get('/api/download-zip', async (req, res) => {
@@ -139,13 +141,16 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  server.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
   });
 }

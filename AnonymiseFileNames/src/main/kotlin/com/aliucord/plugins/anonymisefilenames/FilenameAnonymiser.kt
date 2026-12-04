@@ -9,7 +9,7 @@ enum class AnonymiseMethod(val id: Int, val label: String) {
 
     companion object {
         fun fromId(id: Int): AnonymiseMethod =
-            entries.firstOrNull { it.id == id } ?: RANDOM
+            values().firstOrNull { it.id == id } ?: RANDOM
     }
 }
 

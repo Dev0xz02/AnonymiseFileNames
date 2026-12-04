@@ -70,7 +70,7 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
             settings.getInt(KEY_METHOD, AnonymiseMethod.RANDOM.id)
         )
 
-        val radios = AnonymiseMethod.entries.map { method ->
+        val radios = AnonymiseMethod.values().map { method ->
             Utils.createCheckedSetting(
                 ctx,
                 CheckedSetting.ViewType.RADIO,
@@ -85,7 +85,7 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
 
         val radioManager = RadioManager(radios)
         radios.forEachIndexed { index, radio ->
-            val method = AnonymiseMethod.entries[index]
+            val method = AnonymiseMethod.values()[index]
             if (method == currentMethod) {
                 radioManager.a(radio)
             }
@@ -104,8 +104,8 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
             "Randomised filename length (1–64)",
             settings.getInt(KEY_RANDOMISED_LENGTH, 7).toString(),
             object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     val parsed = s?.toString()?.toIntOrNull() ?: return
                     settings.setInt(KEY_RANDOMISED_LENGTH, parsed.coerceIn(1, 64))
@@ -127,8 +127,8 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
             "Consistent filename stem",
             settings.getString(KEY_CONSISTENT_NAME, "image"),
             object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     val value = s?.toString().orEmpty()
                     settings.setString(
