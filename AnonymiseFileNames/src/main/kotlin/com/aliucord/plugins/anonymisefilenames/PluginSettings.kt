@@ -3,12 +3,12 @@ package com.aliucord.plugins.anonymisefilenames
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
-import android.util.TypedValue
 import android.view.View
-import android.widget.TextView
+import android.widget.LinearLayout
 import com.aliucord.Utils
 import com.aliucord.api.SettingsAPI
 import com.aliucord.fragments.SettingsPage
+import com.aliucord.utils.DimenUtils
 import com.aliucord.views.TextInput
 import com.discord.views.CheckedSetting
 import com.discord.views.RadioManager
@@ -19,12 +19,10 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
         super.onViewBound(view)
         setActionBarTitle("AnonymiseFileNames")
 
-        val ctx = view.context
-        val pad = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            16f,
-            ctx.resources.displayMetrics
-        ).toInt()
+        val ctx = requireContext()
+        val pad = DimenUtils.defaultPadding
+
+        addHeader(ctx, "General")
 
         val defaultToggle = Utils.createCheckedSetting(
             ctx,
@@ -65,6 +63,9 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
         }
         addView(compoundToggle)
 
+        addDivider(ctx)
+        addHeader(ctx, "Renaming Method")
+
         val currentMethod = AnonymiseMethod.fromId(
             settings.getInt(KEY_METHOD, AnonymiseMethod.RANDOM.id)
         )
@@ -95,51 +96,53 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
             addView(radio)
         }
 
-        addView(
-            TextView(ctx).apply {
-                text = "Randomised filename length (1–64)"
-                setPadding(pad, pad, pad, pad / 4)
-            }
-        )
+        addDivider(ctx)
+        addHeader(ctx, "Options")
 
-        val lengthInput = TextInput(ctx).apply {
-            setPadding(pad, 0, pad, pad / 2)
-            editText?.apply {
-                hint = "7"
-                inputType = InputType.TYPE_CLASS_NUMBER
-                setText(settings.getInt(KEY_RANDOMISED_LENGTH, 7).toString())
-                addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                    override fun afterTextChanged(s: Editable?) {
-                        val parsed = s?.toString()?.toIntOrNull() ?: return
-                        settings.setInt(KEY_RANDOMISED_LENGTH, parsed.coerceIn(1, 64))
-                    }
-                })
+        val lengthInput = TextInput(
+            ctx,
+            "Randomised filename length (1–64)",
+            settings.getInt(KEY_RANDOMISED_LENGTH, 7).toString(),
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    val parsed = s?.toString()?.toIntOrNull() ?: return
+                    settings.setInt(KEY_RANDOMISED_LENGTH, parsed.coerceIn(1, 64))
+                }
             }
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(pad, pad / 2, pad, pad / 2)
+            }
+            editText.inputType = InputType.TYPE_CLASS_NUMBER
         }
         addView(lengthInput)
 
-        addView(
-            TextView(ctx).apply {
-                text = "Consistent filename stem"
-                setPadding(pad, pad / 2, pad, pad / 4)
+        val consistentInput = TextInput(
+            ctx,
+            "Consistent filename stem",
+            settings.getString(KEY_CONSISTENT_NAME, "image"),
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    val value = s?.toString().orEmpty()
+                    settings.setString(
+                        KEY_CONSISTENT_NAME,
+                        FilenameAnonymiser.sanitiseConsistentName(value)
+                    )
+                }
             }
-        )
-
-        val consistentInput = TextInput(ctx).apply {
-            setPadding(pad, 0, pad, pad)
-            editText?.apply {
-                hint = "image"
-                setText(settings.getString(KEY_CONSISTENT_NAME, "image"))
-                addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                    override fun afterTextChanged(s: Editable?) {
-                        val value = s?.toString().orEmpty()
-                        settings.setString(KEY_CONSISTENT_NAME, FilenameAnonymiser.sanitiseConsistentName(value))
-                    }
-                })
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(pad, pad / 2, pad, pad)
             }
         }
         addView(consistentInput)

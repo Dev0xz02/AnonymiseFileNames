@@ -66,19 +66,22 @@ include(":${pluginDir}")
       language: 'toml',
       summary: 'Official Aliucord Gradle version catalog pinning AGP, Kotlin, Aliucord Gradle, and Discord stubs.',
       content: `[versions]
-agp = "8.13.2"
-kotlin = "2.3.0"
+aliucord = "2.9.1"
 aliucord-gradle = "2.3.1"
+agp = "8.13.2"
 discord = "${discordTarget}"
+kotlin = "2.3.21"
+kotlin-stdlib = "1.5.21"
 
 [libraries]
+aliucord = { module = "com.aliucord:Aliucord", version.ref = "aliucord" }
 discord = { module = "com.discord:discord", version.ref = "discord" }
-kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
 
 [plugins]
+aliucord-plugin = { id = "com.aliucord.plugin", version.ref = "aliucord-gradle" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-aliucord-plugin = { id = "com.aliucord.plugin", version.ref = "aliucord-gradle" }
 `,
     },
     {
@@ -89,7 +92,7 @@ aliucord-plugin = { id = "com.aliucord.plugin", version.ref = "aliucord-gradle" 
       content: `plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.aliucord.plugin) apply false
+    alias(libs.plugins.aliucord.plugin) apply true
 }
 
 tasks.register<Delete>("clean") {
@@ -123,7 +126,7 @@ version = "${version}"
 description = "${description}"
 
 aliucord {
-    author("${authorName.replace(/"/g, '\\"')}", ${authorIdNum})
+    author("${authorName.replace(/"/g, '\\"')}", ${authorIdNum}, hyperlink = true)
     changelog.set(
         """
         # ${version}
@@ -136,23 +139,24 @@ aliucord {
 
 android {
     namespace = "${pkg}"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }
 
 dependencies {
+    compileOnly(libs.aliucord)
     compileOnly(libs.discord)
     compileOnly(libs.kotlin.stdlib)
 }
@@ -294,12 +298,12 @@ object FilenameAnonymiser {
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
-import android.util.TypedValue
 import android.view.View
-import android.widget.TextView
+import android.widget.LinearLayout
 import com.aliucord.Utils
 import com.aliucord.api.SettingsAPI
 import com.aliucord.fragments.SettingsPage
+import com.aliucord.utils.DimenUtils
 import com.aliucord.views.TextInput
 import com.discord.views.CheckedSetting
 import com.discord.views.RadioManager
@@ -310,12 +314,10 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
         super.onViewBound(view)
         setActionBarTitle("AnonymiseFileNames")
 
-        val ctx = view.context
-        val pad = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            16f,
-            ctx.resources.displayMetrics
-        ).toInt()
+        val ctx = requireContext()
+        val pad = DimenUtils.defaultPadding
+
+        addHeader(ctx, "General")
 
         val defaultToggle = Utils.createCheckedSetting(
             ctx,
@@ -356,6 +358,9 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
         }
         addView(compoundToggle)
 
+        addDivider(ctx)
+        addHeader(ctx, "Renaming Method")
+
         val currentMethod = AnonymiseMethod.fromId(
             settings.getInt(KEY_METHOD, AnonymiseMethod.${defaultMethod}.id)
         )
@@ -386,51 +391,53 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
             addView(radio)
         }
 
-        addView(
-            TextView(ctx).apply {
-                text = "Randomised filename length (1–64)"
-                setPadding(pad, pad, pad, pad / 4)
-            }
-        )
+        addDivider(ctx)
+        addHeader(ctx, "Options")
 
-        val lengthInput = TextInput(ctx).apply {
-            setPadding(pad, 0, pad, pad / 2)
-            editText?.apply {
-                hint = "7"
-                inputType = InputType.TYPE_CLASS_NUMBER
-                setText(settings.getInt(KEY_RANDOMISED_LENGTH, ${defaultLength}).toString())
-                addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                    override fun afterTextChanged(s: Editable?) {
-                        val parsed = s?.toString()?.toIntOrNull() ?: return
-                        settings.setInt(KEY_RANDOMISED_LENGTH, parsed.coerceIn(1, 64))
-                    }
-                })
+        val lengthInput = TextInput(
+            ctx,
+            "Randomised filename length (1–64)",
+            settings.getInt(KEY_RANDOMISED_LENGTH, ${defaultLength}).toString(),
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    val parsed = s?.toString()?.toIntOrNull() ?: return
+                    settings.setInt(KEY_RANDOMISED_LENGTH, parsed.coerceIn(1, 64))
+                }
             }
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(pad, pad / 2, pad, pad / 2)
+            }
+            editText.inputType = InputType.TYPE_CLASS_NUMBER
         }
         addView(lengthInput)
 
-        addView(
-            TextView(ctx).apply {
-                text = "Consistent filename stem"
-                setPadding(pad, pad / 2, pad, pad / 4)
+        val consistentInput = TextInput(
+            ctx,
+            "Consistent filename stem",
+            settings.getString(KEY_CONSISTENT_NAME, "${defaultConsistent}"),
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    val value = s?.toString().orEmpty()
+                    settings.setString(
+                        KEY_CONSISTENT_NAME,
+                        FilenameAnonymiser.sanitiseConsistentName(value)
+                    )
+                }
             }
-        )
-
-        val consistentInput = TextInput(ctx).apply {
-            setPadding(pad, 0, pad, pad)
-            editText?.apply {
-                hint = "image"
-                setText(settings.getString(KEY_CONSISTENT_NAME, "${defaultConsistent}"))
-                addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                    override fun afterTextChanged(s: Editable?) {
-                        val value = s?.toString().orEmpty()
-                        settings.setString(KEY_CONSISTENT_NAME, FilenameAnonymiser.sanitiseConsistentName(value))
-                    }
-                })
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(pad, pad / 2, pad, pad)
             }
         }
         addView(consistentInput)
@@ -455,14 +462,17 @@ class PluginSettings(private val settings: SettingsAPI) : SettingsPage() {
       content: `package ${pkg}
 
 import android.content.Context
+import android.net.Uri
 import com.aliucord.annotations.AliucordPlugin
 import com.aliucord.entities.Plugin
-import com.aliucord.patcher.Hook
+import com.aliucord.patcher.after
+import com.aliucord.patcher.before
 import com.lytefast.flexinput.model.Attachment
 import java.util.Collections
 import java.util.WeakHashMap
 
-@AliucordPlugin
+@AliucordPlugin(requiresRestart = false)
+@Suppress("unused")
 class AnonymiseFileNames : Plugin() {
 
     private val cachedNames: MutableMap<Attachment<*>, String> =
@@ -473,8 +483,8 @@ class AnonymiseFileNames : Plugin() {
     }
 
     override fun start(context: Context) {
+        patchAttachmentConstructor()
         patchAttachmentDisplayName()
-        patchSendAttachmentPayload()
     }
 
     override fun stop(context: Context) {
@@ -522,52 +532,64 @@ class AnonymiseFileNames : Plugin() {
         }
     }
 
-    private fun patchAttachmentDisplayName() {
-        try {
-            val getter = Attachment::class.java.getDeclaredMethod("getDisplayName")
-            patcher.patch(
-                getter,
-                Hook { param ->
-                    val instance = param.thisObject as? Attachment<*> ?: return@Hook
-                    val original = param.result as? String
-                    param.result = resolveOrCreateName(instance, original)
-                }
-            )
-        } catch (t: Throwable) {
-            logger.error("Failed to patch Attachment.getDisplayName", t)
-        }
-    }
-
-    private fun patchSendAttachmentPayload() {
-        try {
-            val sendUtilsClass = Class.forName("com.discord.utilities.rest.SendUtils")
-            sendUtilsClass.declaredMethods
-                .filter { method ->
-                    method.name.contains("Attachment", ignoreCase = true) ||
-                        method.name.contains("prepare", ignoreCase = true)
-                }
-                .forEach { method ->
-                    patcher.patch(
-                        method,
-                        Hook { param ->
-                            val result = param.result
-                            if (result is Attachment<*>) {
-                                val rewritten = resolveOrCreateName(result, result.displayName)
-                                updateAttachmentFieldIfPresent(result, rewritten)
-                            }
-                        }
-                    )
-                }
-        } catch (t: Throwable) {
-            logger.error("Optional SendUtils hook skipped; Attachment.getDisplayName remains active", t)
-        }
-    }
-
-    private fun updateAttachmentFieldIfPresent(attachment: Attachment<*>, newName: String) {
+    private fun patchAttachmentConstructor() {
         runCatching {
-            val field = Attachment::class.java.getDeclaredField("displayName")
-            field.isAccessible = true
-            field.set(attachment, newName)
+            patcher.before<Attachment<*>>(
+                Long::class.java,
+                Uri::class.java,
+                String::class.java,
+                Any::class.java,
+                Boolean::class.java
+            ) { param ->
+                val config = currentConfig()
+                if (!config.anonymiseByDefault) return@before
+                val originalName = param.args[2] as? String
+                val isSpoiler = (param.args[4] as? Boolean) == true
+                val inputName = if (
+                    isSpoiler &&
+                    config.preserveSpoilerPrefix &&
+                    originalName != null &&
+                    !originalName.startsWith("SPOILER_")
+                ) {
+                    "SPOILER_$originalName"
+                } else {
+                    originalName
+                }
+                val rewritten = FilenameAnonymiser.anonymise(inputName, config)
+                param.args[2] = if (isSpoiler && rewritten.startsWith("SPOILER_")) {
+                    rewritten.removePrefix("SPOILER_")
+                } else {
+                    rewritten
+                }
+            }
+
+            patcher.after<Attachment<*>>(
+                Long::class.java,
+                Uri::class.java,
+                String::class.java,
+                Any::class.java,
+                Boolean::class.java
+            ) { param ->
+                val config = currentConfig()
+                if (!config.anonymiseByDefault) return@after
+                val rewritten = param.args[2] as? String ?: return@after
+                synchronized(cachedNames) {
+                    cachedNames[this] = rewritten
+                }
+            }
+        }.onFailure { t ->
+            logger.error("Attachment constructor hook skipped", t)
+        }
+    }
+
+    private fun patchAttachmentDisplayName() {
+        runCatching {
+            patcher.after<Attachment<*>>("getDisplayName") { param ->
+                val original = param.result as? String
+                param.result = resolveOrCreateName(this, original)
+            }
+        }.onFailure { t ->
+            logger.error("Attachment.getDisplayName hook skipped", t)
         }
     }
 }
